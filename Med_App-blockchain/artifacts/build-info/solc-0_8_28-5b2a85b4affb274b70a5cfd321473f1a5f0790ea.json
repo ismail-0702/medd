@@ -1,0 +1,36 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-5b2a85b4affb274b70a5cfd321473f1a5f0790ea",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "compilerType": "solc",
+  "userSourceNameMap": {
+    "contracts/MedicalReportRegistry.sol": "project/contracts/MedicalReportRegistry.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/MedicalReportRegistry.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.19;\n\ncontract MedicalReportRegistry {\n    address public admin;\n    \n    struct Report {\n        bytes32 reportId;\n        bytes32 pdfHash;\n        string cid;\n        bytes32 patientHash;\n        address doctor;\n        uint256 timestamp;\n    }\n\n    mapping(bytes32 => Report) private reports;\n    mapping(address => bool) public authorizedAgents;\n\n    event ReportPublished(bytes32 indexed reportId, address indexed doctor);\n\n    constructor() {\n        admin = msg.sender;\n        authorizedAgents[msg.sender] = true; // L'admin est agent par défaut\n    }\n\n    modifier onlyAdmin() {\n        require(msg.sender == admin, \"Seul l'admin peut autoriser des agents\");\n        _;\n    }\n\n    modifier onlyAgent() {\n        require(authorizedAgents[msg.sender], \"Acces refuse : Vous n'etes pas un agent autorise\");\n        _;\n    }\n\n    function addAgent(address _agent) public onlyAdmin {\n        authorizedAgents[_agent] = true;\n    }\n\n    function publishReport(bytes32 _reportId, bytes32 _pdfHash, string memory _cid, bytes32 _patientHash) public {\n        require(reports[_reportId].reportId == bytes32(0), \"Ce rapport existe deja\");\n        reports[_reportId] = Report(_reportId, _pdfHash, _cid, _patientHash, msg.sender, block.timestamp);\n        emit ReportPublished(_reportId, msg.sender);\n    }\n\n    function getReport(bytes32 _reportId) public view onlyAgent returns (bytes32, bytes32, string memory, bytes32, address, uint256) {\n        Report memory r = reports[_reportId];\n        require(r.reportId != bytes32(0), \"Rapport introuvable\");\n        return (r.reportId, r.pdfHash, r.cid, r.patientHash, r.doctor, r.timestamp);\n    }\n}"
+      }
+    }
+  }
+}
